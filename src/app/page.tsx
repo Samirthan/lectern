@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { LANGUAGES } from "@/lib/languages";
+import Chat from "@/components/Chat";
+import Chat from "@/components/Chat";
 
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
@@ -92,6 +94,10 @@ export default function Home() {
           {summary}
         </section>
       )}
+      <Chat file={file} language={language} />
+      <Chat file={file} language={language} />
     </main>
   );
 }
+
+
