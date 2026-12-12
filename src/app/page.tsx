@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Download, FileText, GraduationCap, ListChecks, MessageCircle, ShieldCheck, Square, Volume2 } from "lucide-react";
+import { Check, Copy, Download, FileText, FlaskConical, GraduationCap, ListChecks, MessageCircle, ShieldCheck, Square, Volume2 } from "lucide-react";
 import { LANG_CODES } from "@/lib/languages";
 import { API_BASE } from "@/lib/api";
 import AccessibilityBar from "@/components/AccessibilityBar";
@@ -9,6 +9,7 @@ import UploadCard from "@/components/UploadCard";
 import Pomodoro from "@/components/Pomodoro";
 import Chat from "@/components/Chat";
 import Study from "@/components/Study";
+import Lab from "@/components/Lab";
 
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
@@ -17,7 +18,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState("");
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"summary" | "chat" | "study">("summary");
+  const [tab, setTab] = useState<"summary" | "chat" | "study" | "lab">("summary");
   const [speaking, setSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -113,7 +114,7 @@ export default function Home() {
         </aside>
 
         <section className="card">
-          <div role="tablist" aria-label="Lectern tools" className="mb-4 flex gap-2">
+          <div role="tablist" aria-label="Lectern tools" className="mb-4 flex flex-wrap gap-2">
             <button role="tab" id="tab-summary" aria-selected={tab === "summary"} aria-controls="panel-summary" className="tab" onClick={() => setTab("summary")}>
               <FileText size={18} aria-hidden /> Summary
             </button>
@@ -122,6 +123,9 @@ export default function Home() {
             </button>
             <button role="tab" id="tab-study" aria-selected={tab === "study"} aria-controls="panel-study" className="tab" onClick={() => setTab("study")}>
               <ListChecks size={18} aria-hidden /> Quiz
+            </button>
+            <button role="tab" id="tab-lab" aria-selected={tab === "lab"} aria-controls="panel-lab" className="tab" onClick={() => setTab("lab")}>
+              <FlaskConical size={18} aria-hidden /> Lab
             </button>
           </div>
 
@@ -168,6 +172,10 @@ export default function Home() {
 
           <div role="tabpanel" id="panel-study" aria-labelledby="tab-study" hidden={tab !== "study"}>
             <Study file={file} language={language} level={level} />
+          </div>
+
+          <div role="tabpanel" id="panel-lab" aria-labelledby="tab-lab" hidden={tab !== "lab"}>
+            <Lab file={file} language={language} />
           </div>
         </section>
       </main>
