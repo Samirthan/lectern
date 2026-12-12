@@ -5,6 +5,7 @@ import multer from "multer";
 import { GoogleGenAI, Type } from "@google/genai";
 import { LANGUAGES, LEVELS } from "./languages.js";
 import { cleanStudy } from "./study.js";
+import { explainError, generateJson } from "./ai.js";
 import { KINDS, CODE_TASK_SCHEMA, HW_TASK_SCHEMA, REVIEW_SCHEMA, cleanCodeTask, cleanHwTask, cleanReview } from "./lab.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
@@ -52,8 +53,8 @@ function readPdf(req, res) {
 }
 
 function aiFailed(res, e) {
-  console.error("Gemini error:", e instanceof Error ? e.message : "unknown");
-  res.status(502).json({ error: "The AI service failed. Check the model name and your key, then try again." });
+  const { http, error } = explainError(e, MODEL);
+  res.status(http).json({ error });
 }
 
 app.get("/health", (_req, res) => res.json({ ok: true, model: MODEL }));
@@ -176,10 +177,12 @@ app.post("/api/study", rateLimit, upload.single("file"), async (req, res) => {
     "of the correct option, and a one or two sentence explanation. Make 8 flashcards with a short front " +
     "(a term or question) and a short back (the answer). Use only facts from the lecture.";
   try {
-    const out = await ai.models.generateContent({
+    const out = await generateJson(ai, {
       model: MODEL,
       contents: [{ role: "user", parts: [{ inlineData: { mimeType: "application/pdf", data } }, { text: prompt }] }],
-      config: { systemInstruction, responseMimeType: "application/json", responseSchema: STUDY_SCHEMA },
+      systemInstruction,
+      schema: STUDY_SCHEMA,
+      shape: '{"questions":[{"question":"","options":["","","",""],"answer":0,"explanation":""}],"cards":[{"front":"","back":""}]}',
     });
     let parsed;
     try { parsed = JSON.parse(out.text ?? "{}"); } catch { parsed = {}; }
@@ -228,7 +231,7 @@ app.post("/api/lab/generate", rateLimit, upload.single("file"), async (req, res)
       "with an Arduino Uno. Give a title, a clear goal, 4 to 6 steps (wiring and code), and the expected behavior.",
   };
   try {
-    const out = await ai.models.generateContent({
+    const out = await generateJson(ai, {
       model: MODEL,
       contents: [{
         role: "user",
@@ -237,11 +240,11 @@ app.post("/api/lab/generate", rateLimit, upload.single("file"), async (req, res)
           { text: `${prompts[kind]} Write the title and explanations in ${language}; keep code, identifiers and component names in English.` },
         ],
       }],
-      config: {
-        systemInstruction: LAB_RULES,
-        responseMimeType: "application/json",
-        responseSchema: kind === "code" ? CODE_TASK_SCHEMA : HW_TASK_SCHEMA,
-      },
+      systemInstruction: LAB_RULES,
+      schema: kind === "code" ? CODE_TASK_SCHEMA : HW_TASK_SCHEMA,
+      shape: kind === "code"
+        ? '{"title":"","instructions":"","functionName":"","starter":"","tests":[{"args":"[1,2]","expected":"3"}]}'
+        : '{"title":"","goal":"","steps":[""],"expected":""}',
     });
     const raw = parseJsonOut(out);
     const task = kind === "code" ? cleanCodeTask(raw) : cleanHwTask(raw);
@@ -259,6 +262,7 @@ app.post("/api/lab/hint", rateLimit, async (req, res) => {
   if (!LANGUAGES.includes(language)) return res.status(400).json({ error: "Unsupported language." });
   const instructions = String(b.instructions ?? "").slice(0, 1500);
   const code = String(b.code ?? "").slice(0, 4000);
+  const runError = String(b.error ?? "").slice(0, 300);
   const results = (Array.isArray(b.results) ? b.results : []).slice(0, 8).map((r) => ({
     pass: Boolean(r?.pass),
     args: String(r?.args ?? "").slice(0, 200),
@@ -273,7 +277,7 @@ app.post("/api/lab/hint", rateLimit, async (req, res) => {
         role: "user",
         parts: [{
           text:
-            `Task:\n${instructions}\n\nStudent code:\n${code}\n\nTest results (JSON):\n${JSON.stringify(results)}\n\n` +
+            `Task:\n${instructions}\n\nStudent code:\n${code}\n\nTest results (JSON):\n${JSON.stringify(results)}\n${runError ? `Run error: ${runError}\n` : ""}\n` +
             `Give a short hint in ${language} (max 80 words) that points at the likely mistake and how to think about it. ` +
             "Do NOT write the corrected code or the full solution. You may mention a line or an idea.",
         }],
@@ -301,7 +305,7 @@ app.post("/api/lab/review", rateLimit, async (req, res) => {
     ? "a CircuitJS circuit exported as text (each line is one component: type code, coordinates, values)"
     : "an Arduino sketch and/or Wokwi diagram.json";
   try {
-    const out = await ai.models.generateContent({
+    const out = await generateJson(ai, {
       model: MODEL,
       contents: [{
         role: "user",
@@ -313,7 +317,9 @@ app.post("/api/lab/review", rateLimit, async (req, res) => {
             "You cannot run it, so say 'unclear' when the text is not enough to decide. Do not invent parts that are not in the text.",
         }],
       }],
-      config: { systemInstruction: LAB_RULES, responseMimeType: "application/json", responseSchema: REVIEW_SCHEMA },
+      systemInstruction: LAB_RULES,
+      schema: REVIEW_SCHEMA,
+      shape: '{"verdict":"looks_correct|needs_work|unclear","feedback":"","nextSteps":[""]}',
     });
     const review = cleanReview(parseJsonOut(out));
     if (!review) return res.status(502).json({ error: "The AI could not review this. Try again." });

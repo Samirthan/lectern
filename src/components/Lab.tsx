@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 import { LANG_CODES } from "@/lib/languages";
+import { record } from "@/lib/progress";
 import { runTests, type RunOutcome, type TestCase } from "@/lib/runTests";
 
 type CodeTask = { title: string; instructions: string; functionName: string; starter: string; tests: TestCase[] };
@@ -129,7 +130,9 @@ function CodeLab({ file, language }: { file: File | null; language: string }) {
     if (!task) return;
     setBusy("run");
     setHint("");
-    setOutcome(await runTests(code, task.functionName, task.tests));
+    const out = await runTests(code, task.functionName, task.tests);
+    setOutcome(out);
+    if (!out.error && out.results.length > 0 && out.results.every((r) => r.pass)) record("lab");
     setBusy("");
   }
 
@@ -139,7 +142,7 @@ function CodeLab({ file, language }: { file: File | null; language: string }) {
     setError("");
     try {
       const out = await postJson<{ hint: string }>("/api/lab/hint", {
-        language, instructions: task.instructions, code, results: outcome.results,
+        language, instructions: task.instructions, code, results: outcome.results, error: outcome.error ?? "",
       });
       setHint(out.hint);
     } catch (err) {
@@ -188,11 +191,12 @@ function CodeLab({ file, language }: { file: File | null; language: string }) {
             <button className="btn" onClick={() => { setCode(task.starter); setOutcome(null); setHint(""); }} disabled={busy !== ""}>
               <RotateCcw size={16} aria-hidden /> Reset code
             </button>
-            <button className="btn" onClick={onHint} disabled={!outcome || outcome.results.length === 0 || passed === total || busy !== ""}>
+            <button className="btn" onClick={onHint} disabled={!outcome || (!outcome.error && passed === total) || busy !== ""}>
               {busy === "hint" ? <Loader2 className="animate-spin" size={16} aria-hidden /> : <Lightbulb size={16} aria-hidden />}
               Ask AI for a hint
             </button>
           </div>
+          {!outcome && <p className="muted text-sm">Run the tests first. The hint button turns on when something fails.</p>}
 
           {outcome && (
             <div aria-live="polite">
@@ -275,7 +279,9 @@ function HwLab({ kind, file, language }: { kind: "circuit" | "arduino"; file: Fi
     setError("");
     setReview(null);
     try {
-      setReview(await postJson<Review>("/api/lab/review", { kind, language, goal: task.goal, work }));
+      const r = await postJson<Review>("/api/lab/review", { kind, language, goal: task.goal, work });
+      setReview(r);
+      if (r.verdict === "looks_correct") record("lab");
     } catch (err) {
       setError(errorText(err));
     } finally {

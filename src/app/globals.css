@@ -62,3 +62,37 @@ html.dark .card, html.contrast .card { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- navigation ---- */
+.nav-link { display: flex; align-items: center; gap: .6rem; padding: .65rem .9rem; border-radius: .75rem; font-weight: 600;
+  color: var(--muted); border: 1px solid transparent; white-space: nowrap; text-decoration: none; }
+.nav-link:hover { background: var(--soft); color: var(--text); }
+.nav-link[aria-current="page"] { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: var(--on-brand); }
+html.contrast .nav-link { color: var(--text); }
+html.contrast .nav-link[aria-current="page"] { background: var(--brand); border-color: var(--brand); }
+
+/* ---- dashboard ---- */
+.hero-banner { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: var(--on-brand); border: none; padding: 1.6rem; }
+html.contrast .hero-banner { background: #000; color: var(--brand); border: 2px solid var(--brand); }
+.stat { display: flex; align-items: center; gap: 1rem; }
+.stat-icon { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .8rem;
+  background: var(--soft); color: var(--brand); border: 1px solid var(--border); flex-shrink: 0; }
+.tile { display: flex; gap: .9rem; align-items: flex-start; padding: 1rem; border-radius: 1rem; border: 1px solid var(--border);
+  background: var(--card); text-decoration: none; transition: transform .15s, background .15s, border-color .15s; }
+.tile:hover { transform: translateY(-2px); background: var(--soft); border-color: var(--brand); }
+.bars { display: flex; align-items: stretch; gap: .6rem; height: 9.5rem; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; border-radius: .5rem; background: var(--soft); border: 1px solid var(--border); overflow: hidden; }
+.bar-fill { width: 100%; min-height: 2px; background: linear-gradient(180deg, var(--brand), var(--brand-2)); transition: height .3s; }
+.badge { display: flex; flex-direction: column; gap: .1rem; padding: .7rem .9rem; border-radius: .9rem; border: 1px dashed var(--border); opacity: .75; }
+.badge[data-earned="true"] { border: 2px solid var(--brand); background: var(--soft); opacity: 1; }
+
+/* ---- landing ---- */
+.landing { background:
+  radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 60%),
+  radial-gradient(50rem 28rem at -10% 10%, color-mix(in srgb, var(--brand-2) 16%, transparent), transparent 60%); }
+html.contrast .landing { background: none; }
+.preview { transform: rotate(1.2deg); }
+@media (max-width: 1023px) { .preview { transform: none; } }
+.sr-only:focus-visible { position: static; width: auto; height: auto; margin: 0; clip: auto; }
+a { color: inherit; }

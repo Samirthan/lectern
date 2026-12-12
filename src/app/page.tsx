@@ -1,188 +1,132 @@
-"use client";
-
-import { useState } from "react";
-import { Check, Copy, Download, FileText, FlaskConical, GraduationCap, ListChecks, MessageCircle, ShieldCheck, Square, Volume2 } from "lucide-react";
-import { LANG_CODES } from "@/lib/languages";
-import { API_BASE } from "@/lib/api";
+import Link from "next/link";
+import {
+  ArrowRight, BookOpenCheck, Eye, FlaskConical, Flame, GraduationCap, Languages, ListChecks, Lock, MessageCircle,
+} from "lucide-react";
 import AccessibilityBar from "@/components/AccessibilityBar";
-import UploadCard from "@/components/UploadCard";
-import Pomodoro from "@/components/Pomodoro";
-import Chat from "@/components/Chat";
-import Study from "@/components/Study";
-import Lab from "@/components/Lab";
+
+const FEATURES = [
+  { icon: Languages, title: "20 languages, 3 reading levels", text: "Summaries in Sinhala, Tamil, Hindi, Arabic, Spanish and more, written simply or in depth." },
+  { icon: MessageCircle, title: "Ask your lecture", text: "Questions are answered only from your PDF, with the page number next to each fact." },
+  { icon: ListChecks, title: "Quizzes and flashcards", text: "Six questions and eight cards per lecture. Cards you miss come back first (spaced repetition)." },
+  { icon: FlaskConical, title: "Virtual Lab", text: "Run your code against tests, build circuits in a simulator, wire an Arduino, and get AI hints." },
+  { icon: Flame, title: "Progress that sticks", text: "A dashboard with study streaks, weekly activity, quiz scores and badges, all kept on your device." },
+  { icon: Eye, title: "Accessible by design", text: "Dark mode, high contrast, dyslexia-friendly spacing, text size, read-aloud and full keyboard use." },
+];
+
+const STEPS = [
+  { n: "1", title: "Add a lecture", text: "Drop in a PDF of slides or notes (up to 10 MB)." },
+  { n: "2", title: "Choose your language", text: "Pick from 20 languages and a reading level." },
+  { n: "3", title: "Learn and practice", text: "Summarize, ask, quiz yourself and try the lab." },
+];
+
+const SCRIPTS = ["English", "සිංහල", "தமிழ்", "हिन्दी", "বাংলা", "اردو", "العربية", "Español", "Français", "Kiswahili", "中文", "日本語", "한국어"];
 
 export default function Home() {
-  const [file, setFile] = useState<File | null>(null);
-  const [language, setLanguage] = useState("English");
-  const [level, setLevel] = useState("standard");
-  const [loading, setLoading] = useState(false);
-  const [summary, setSummary] = useState("");
-  const [error, setError] = useState("");
-  const [tab, setTab] = useState<"summary" | "chat" | "study" | "lab">("summary");
-  const [speaking, setSpeaking] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  async function onSummarize() {
-    if (!file) return;
-    setLoading(true);
-    setError("");
-    setSummary("");
-    setTab("summary");
-    const body = new FormData();
-    body.append("file", file);
-    body.append("language", language);
-    body.append("level", level);
-    try {
-      const res = await fetch(`${API_BASE}/api/summarize`, { method: "POST", body });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Something went wrong.");
-      setSummary(json.summary);
-    } catch (err) {
-      setError(err instanceof TypeError ? "Cannot reach the backend. Is it running on port 4000?" : err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function toggleSpeak() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setError("Read-aloud is not supported in this browser.");
-      return;
-    }
-    if (speaking) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
-      return;
-    }
-    const u = new SpeechSynthesisUtterance(summary);
-    u.lang = LANG_CODES[language] ?? "en-US";
-    u.onend = () => setSpeaking(false);
-    u.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-    setSpeaking(true);
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(summary);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setError("Could not copy to the clipboard.");
-    }
-  }
-
-  function download() {
-    const blob = new Blob([summary], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "lectern-summary.txt";
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16">
-      <header className="flex flex-wrap items-center justify-between gap-3 py-5">
-        <div className="flex items-center gap-3">
-          <span className="btn-primary grid h-11 w-11 place-items-center rounded-xl" aria-hidden>
-            <GraduationCap />
-          </span>
+    <div className="landing">
+      <a href="#features" className="sr-only focus:not-sr-only">Skip to features</a>
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5">
+        <Link href="/" className="flex items-center gap-3" aria-label="Lectern home">
+          <span className="btn-primary grid h-11 w-11 place-items-center rounded-xl" aria-hidden><GraduationCap /></span>
           <span className="text-2xl font-bold">Lectern</span>
-        </div>
-        <AccessibilityBar />
+        </Link>
+        <nav aria-label="Home" className="flex flex-wrap items-center gap-2">
+          <a href="#features" className="btn">Features</a>
+          <a href="#how" className="btn">How it works</a>
+          <Link href="/app" className="btn btn-primary">Open Lectern <ArrowRight size={16} aria-hidden /></Link>
+          <AccessibilityBar />
+        </nav>
       </header>
 
-      <section className="py-6">
-        <h1 className="gradient-text text-3xl font-extrabold sm:text-5xl">Learn any lecture in your own language.</h1>
-        <p className="muted mt-3 max-w-2xl text-lg">
-          Upload your slides, get a clear summary, ask questions, and study at your own pace.
-        </p>
-      </section>
-
-      <main className="grid gap-6 lg:grid-cols-[380px_1fr]">
-        <aside className="space-y-6">
-          <UploadCard
-            file={file} onFile={setFile}
-            language={language} onLanguage={setLanguage}
-            level={level} onLevel={setLevel}
-            onSummarize={onSummarize} loading={loading}
-          />
-          <Pomodoro />
-        </aside>
-
-        <section className="card">
-          <div role="tablist" aria-label="Lectern tools" className="mb-4 flex flex-wrap gap-2">
-            <button role="tab" id="tab-summary" aria-selected={tab === "summary"} aria-controls="panel-summary" className="tab" onClick={() => setTab("summary")}>
-              <FileText size={18} aria-hidden /> Summary
-            </button>
-            <button role="tab" id="tab-chat" aria-selected={tab === "chat"} aria-controls="panel-chat" className="tab" onClick={() => setTab("chat")}>
-              <MessageCircle size={18} aria-hidden /> Ask AI
-            </button>
-            <button role="tab" id="tab-study" aria-selected={tab === "study"} aria-controls="panel-study" className="tab" onClick={() => setTab("study")}>
-              <ListChecks size={18} aria-hidden /> Quiz
-            </button>
-            <button role="tab" id="tab-lab" aria-selected={tab === "lab"} aria-controls="panel-lab" className="tab" onClick={() => setTab("lab")}>
-              <FlaskConical size={18} aria-hidden /> Lab
-            </button>
+      <main>
+        <section className="hero mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <p className="chip inline-block" style={{ cursor: "default" }}>Ryze Hacks 2026 · Accessible education</p>
+            <h1 className="gradient-text mt-4 text-4xl font-extrabold leading-tight sm:text-6xl">Learn any lecture in your own language.</h1>
+            <p className="muted mt-5 max-w-xl text-lg">
+              Lectern is a free AI study companion. Upload your slides, read a clear summary in Sinhala, Tamil or 18 other
+              languages, ask questions, test yourself and practice in a virtual lab.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/app" className="btn btn-primary" style={{ padding: "0.85rem 1.4rem", fontSize: "1.05rem" }}>
+                Start studying <ArrowRight size={18} aria-hidden />
+              </Link>
+              <Link href="/app/lab" className="btn" style={{ padding: "0.85rem 1.4rem", fontSize: "1.05rem" }}>
+                Try the Virtual Lab
+              </Link>
+            </div>
+            <ul className="mt-7 flex flex-wrap gap-2" aria-label="Some supported languages" lang="mul">
+              {SCRIPTS.map((s) => <li key={s} className="chip" style={{ cursor: "default" }}>{s}</li>)}
+              <li className="chip" style={{ cursor: "default" }}>and 7 more</li>
+            </ul>
           </div>
 
-          <div role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" hidden={tab !== "summary"}>
-            {error && <p role="alert" className="mb-3" style={{ color: "var(--danger)" }}>{error}</p>}
+          <div className="preview card" aria-hidden="true">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="tab" aria-selected="true"><BookOpenCheck size={16} /> Summary</span>
+              <span className="tab"><MessageCircle size={16} /> Ask AI</span>
+              <span className="tab"><ListChecks size={16} /> Quiz</span>
+            </div>
+            <p className="muted mb-2 text-xs font-semibold uppercase tracking-wide">Example preview</p>
+            <p className="muted text-xs font-semibold uppercase tracking-wide">Sample, Sinhala</p>
+            <p className="mt-1 text-lg font-bold">ප්‍රභාසංශ්ලේෂණය</p>
+            <p className="muted text-sm">Photosynthesis</p>
+            <p className="muted mt-3 text-xs font-semibold uppercase tracking-wide">Sample, Tamil</p>
+            <p className="mt-1 text-lg font-bold">ஒளிச்சேர்க்கை</p>
+            <p className="muted text-sm">Photosynthesis</p>
+            <div className="bubble-bot mt-4 text-sm">Plants turn light into food using chlorophyll. (Page 3)</div>
+            <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
+              <div className="badge" data-earned="true"><span className="font-semibold">7-day streak</span><span className="muted">Keep going</span></div>
+              <div className="badge"><span className="font-semibold">Quiz score</span><span className="muted">5 / 6</span></div>
+            </div>
+          </div>
+        </section>
 
-            {loading && (
-              <div className="animate-pulse space-y-3" aria-label="Loading summary">
-                <div className="h-6 w-2/3 rounded" style={{ background: "var(--soft)" }} />
-                <div className="h-4 w-full rounded" style={{ background: "var(--soft)" }} />
-                <div className="h-4 w-5/6 rounded" style={{ background: "var(--soft)" }} />
-                <div className="h-4 w-4/6 rounded" style={{ background: "var(--soft)" }} />
-              </div>
-            )}
+        <section id="features" className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="features-h">
+          <h2 id="features-h" className="text-3xl font-extrabold">Everything a student needs in one place</h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((f) => (
+              <article key={f.title} className="card">
+                <span className="stat-icon" aria-hidden><f.icon size={22} /></span>
+                <h3 className="mt-3 text-lg font-semibold">{f.title}</h3>
+                <p className="muted mt-1">{f.text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
 
-            {!loading && !summary && !error && (
-              <div className="py-12 text-center">
-                <FileText className="mx-auto muted" size={40} aria-hidden />
-                <p className="mt-3 font-medium">Your summary will appear here</p>
-                <p className="muted text-sm">Add a PDF, choose a language, then press Summarize.</p>
-              </div>
-            )}
-
-            {summary && (
-              <>
-                <div className="mb-4 flex flex-wrap gap-2">
-                  <button className="btn" onClick={toggleSpeak}>
-                    {speaking ? <Square size={16} /> : <Volume2 size={16} />} {speaking ? "Stop" : "Read aloud"}
-                  </button>
-                  <button className="btn" onClick={copy}>
-                    {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? "Copied" : "Copy"}
-                  </button>
-                  <button className="btn" onClick={download}><Download size={16} /> Download</button>
+        <section id="how" className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="how-h">
+          <h2 id="how-h" className="text-3xl font-extrabold">How it works</h2>
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+            {STEPS.map((s) => (
+              <li key={s.n} className="card flex gap-4">
+                <span className="btn-primary grid h-10 w-10 shrink-0 place-items-center rounded-full font-bold" aria-hidden>{s.n}</span>
+                <div>
+                  <h3 className="font-semibold">{s.title}</h3>
+                  <p className="muted">{s.text}</p>
                 </div>
-                <div dir="auto" lang={LANG_CODES[language]} className="whitespace-pre-wrap text-lg leading-relaxed">{summary}</div>
-                <p className="muted mt-4 text-sm">Read-aloud uses your device voices, so some languages may not be available.</p>
-              </>
-            )}
-          </div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-          <div role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" hidden={tab !== "chat"}>
-            <Chat file={file} language={language} />
-          </div>
-
-          <div role="tabpanel" id="panel-study" aria-labelledby="tab-study" hidden={tab !== "study"}>
-            <Study file={file} language={language} level={level} />
-          </div>
-
-          <div role="tabpanel" id="panel-lab" aria-labelledby="tab-lab" hidden={tab !== "lab"}>
-            <Lab file={file} language={language} />
+        <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="trust-h">
+          <div className="card flex flex-wrap items-center justify-between gap-6">
+            <div className="max-w-2xl">
+              <h2 id="trust-h" className="flex items-center gap-2 text-2xl font-extrabold"><Lock size={22} aria-hidden /> Private and open source</h2>
+              <p className="muted mt-2">
+                Lectern never stores your PDF. Your progress stays in your own browser. The AI is told to treat your documents as
+                untrusted text, and the whole project is open source under the MIT license.
+              </p>
+            </div>
+            <Link href="/app" className="btn btn-primary">Open Lectern <ArrowRight size={16} aria-hidden /></Link>
           </div>
         </section>
       </main>
 
-      <footer className="muted mt-10 flex items-center gap-2 text-sm">
-        <ShieldCheck size={16} aria-hidden /> Lectern does not store your files. Your PDF text is processed by Google Gemini.
-        Built for Ryze Hacks 2026.
+      <footer className="muted mx-auto max-w-6xl px-4 pb-12 pt-4 text-sm">
+        Built by Jeyaraj Samirthan for Ryze Hacks 2026 with Google Gemini. Circuit simulator: CircuitJS by Paul Falstad. Arduino simulator: Wokwi.{" "}
+        <a className="underline" href="https://github.com/Samirthan/lectern" target="_blank" rel="noopener noreferrer">Source on GitHub</a>.
       </footer>
     </div>
   );

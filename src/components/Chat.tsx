@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, Loader2, Send, User } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { record } from "@/lib/progress";
 
 type Msg = { role: "user" | "model"; text: string };
 const SUGGESTIONS = ["Explain the main idea simply", "What are the key terms?", "Give me 3 exam-style questions"];
@@ -35,6 +36,7 @@ export default function Chat({ file, language }: { file: File | null; language: 
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Something went wrong.");
       setMessages((m) => [...m, { role: "model", text: json.answer }]);
+      record("chat");
     } catch (err) {
       setError(err instanceof TypeError ? "Cannot reach the backend. Is it running on port 4000?" : err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -44,7 +46,7 @@ export default function Chat({ file, language }: { file: File | null; language: 
 
   return (
     <div aria-label="Lecture chat">
-      {!file && <p className="muted">Add a PDF on the left to start chatting about it.</p>}
+      {!file && <p className="muted">Add a PDF with the lecture bar above to start chatting about it.</p>}
 
       <div className="mb-3 flex flex-wrap gap-2">
         {SUGGESTIONS.map((s) => (

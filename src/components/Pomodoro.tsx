@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Pause, Play, RotateCcw, Timer } from "lucide-react";
+import { record } from "@/lib/progress";
 
 const LENGTHS = { focus: 25 * 60, break: 5 * 60 } as const;
 type Mode = keyof typeof LENGTHS;
@@ -17,6 +18,11 @@ export default function Pomodoro() {
     const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(id);
   }, [active]);
+
+  // A finished focus session counts toward your focus minutes and streak.
+  useEffect(() => {
+    if (left === 0 && mode === "focus") record("focus", 25);
+  }, [left, mode]);
 
   const mm = String(Math.floor(left / 60)).padStart(2, "0");
   const ss = String(left % 60).padStart(2, "0");

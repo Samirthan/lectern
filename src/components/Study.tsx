@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, Layers, ListChecks, Loader2, RotateCcw, Sparkles, XCircle } from "lucide-react";
 import { API_BASE } from "@/lib/api";
+import { record, recordQuiz } from "@/lib/progress";
 
 type Question = { question: string; options: string[]; answer: number; explanation: string };
 type Card = { front: string; back: string };
@@ -76,6 +77,7 @@ export default function Study({ file, language, level }: { file: File | null; la
     const next = { ...boxes, [card.front]: good ? Math.min(MAX_BOX, current + 1) : 1 };
     setBoxes(next);
     saveBoxes(next);
+    record("cards");
     setIdx(idx + 1);
     setFlipped(false);
   }
@@ -98,7 +100,7 @@ export default function Study({ file, language, level }: { file: File | null; la
           {loading ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />}
           {data ? "Make new set" : "Create quiz and flashcards"}
         </button>
-        {!file && <span className="muted text-sm">Add a PDF on the left first.</span>}
+        {!file && <span className="muted text-sm">Add a PDF with the lecture bar above first.</span>}
       </div>
 
       {error && <p role="alert" className="mb-3" style={{ color: "var(--danger)" }}>{error}</p>}
@@ -160,7 +162,13 @@ export default function Study({ file, language, level }: { file: File | null; la
                             disabled={done}
                             aria-pressed={done && chosen === oi}
                             style={done && isRight ? { borderColor: "var(--brand-2)", borderWidth: 2 } : isWrongPick ? { borderColor: "var(--danger)", borderWidth: 2 } : undefined}
-                            onClick={() => setPicked({ ...picked, [qi]: oi })}
+                            onClick={() => {
+                              const next = { ...picked, [qi]: oi };
+                              setPicked(next);
+                              if (Object.keys(next).length === data.questions.length) {
+                                recordQuiz(data.questions.filter((qq, i) => next[i] === qq.answer).length, data.questions.length);
+                              }
+                            }}
                           >
                             {done && isRight && <CheckCircle2 size={18} aria-label="Correct answer" />}
                             {isWrongPick && <XCircle size={18} aria-label="Your answer, incorrect" />}
