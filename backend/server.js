@@ -22,6 +22,9 @@ if (!apiKey) {
 const ai = new GoogleGenAI({ apiKey });
 
 const app = express();
+// Behind Cloud Run (or any proxy) the real client address is in X-Forwarded-For.
+// TRUST_PROXY=1 makes the per-IP rate limit use it instead of the proxy's own address.
+if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY));
 app.disable("x-powered-by");
 app.use(cors({ origin: ORIGINS }));
 app.use(express.json({ limit: "60kb" }));

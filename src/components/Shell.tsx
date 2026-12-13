@@ -11,6 +11,7 @@ import Summary from "@/components/Summary";
 import Chat from "@/components/Chat";
 import Study from "@/components/Study";
 import Lab from "@/components/Lab";
+import ReviewReminders from "@/components/ReviewReminders";
 import { LANGUAGES } from "@/lib/languages";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -104,7 +105,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <div hidden={path !== "/app"}>{children}</div>
           <div hidden={path !== "/app/summary"}><Summary /></div>
           <div hidden={path !== "/app/chat"}><div className="card"><Chat file={file} language={language} /></div></div>
-          <div hidden={path !== "/app/quiz"}><div className="card"><StudyPanel /></div></div>
+          <div hidden={path !== "/app/quiz"} className="space-y-5"><div className="card"><StudyPanel /></div><RemindersPanel /></div>
           <div hidden={path !== "/app/lab"}><div className="card"><LabPanel /></div></div>
         </main>
       </div>
@@ -115,6 +116,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 function StudyPanel() {
   const { file, language, level } = useWorkspace();
   return <Study file={file} language={language} level={level} />;
+}
+function RemindersPanel() {
+  const { file } = useWorkspace();
+  return <ReviewReminders defaultTopic={file ? file.name.replace(/\.pdf$/i, "") : ""} />;
 }
 function LabPanel() {
   const { file, language } = useWorkspace();
