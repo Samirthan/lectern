@@ -1,5 +1,5 @@
 # Lectern backend for Google Cloud Run (also runs anywhere Docker runs).
-FROM node:22-slim
+FROM node:26-slim
 
 ENV NODE_ENV=production \
     TRUST_PROXY=1
