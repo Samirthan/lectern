@@ -24,7 +24,7 @@ const NAV = [
 ];
 
 function LectureBar() {
-  const { file, chooseFile, language, setLanguage, level, setLevel } = useWorkspace();
+  const { file, chooseFile, language, setLanguage, level, setLevel, loadSample } = useWorkspace();
   const inputRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
 
@@ -46,6 +46,11 @@ function LectureBar() {
         </button>
         <input ref={inputRef} type="file" accept="application/pdf" className="sr-only" tabIndex={-1} onChange={(e) => accept(e.target.files?.[0])} />
       </div>
+      {!file && (
+        <button className="btn" onClick={async () => setMsg(await loadSample())}>
+          <FileText size={16} aria-hidden /> Use the sample lecture
+        </button>
+      )}
       <div>
         <label htmlFor="bar-lang" className="muted mb-1 block text-xs font-semibold uppercase tracking-wide">Language</label>
         <select id="bar-lang" className="input" value={language} onChange={(e) => setLanguage(e.target.value)}>

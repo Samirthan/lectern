@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Award, BookOpenCheck, Flame, FlaskConical, Layers, ListChecks, MessageCircle, Target, Timer } from "lucide-react";
@@ -36,7 +37,8 @@ export default function Dashboard() {
   const ready = useHydrated();
   const stats = useProgress();
   const [boxes] = useStored<Record<string, number>>("lectern-boxes", EMPTY_BOXES);
-  const { file, chooseFile, language, setLanguage, level, setLevel, summarize, summaryLoading } = useWorkspace();
+  const { file, chooseFile, language, setLanguage, level, setLevel, summarize, summaryLoading, loadSample } = useWorkspace();
+  const [sampleError, setSampleError] = useState("");
 
   const values = Object.values(boxes).filter((v) => typeof v === "number");
   const mastered = values.filter((v) => v >= 4).length;
@@ -60,6 +62,13 @@ export default function Dashboard() {
         <p className="mt-1 max-w-2xl opacity-90">
           {file ? `Your lecture ${file.name} is ready. Pick a tool below.` : "Add a lecture PDF to unlock the summary, chat, quiz and lab."}
         </p>
+        {!file && (
+          <div className="mt-4">
+            <button className="btn" onClick={async () => setSampleError(await loadSample())}>Use the sample lecture</button>
+            <span className="ml-3 text-sm opacity-90">A 4-page electronics and programming lecture, so you can try everything now.</span>
+            {sampleError && <p role="alert" className="mt-2 text-sm font-semibold">{sampleError}</p>}
+          </div>
+        )}
       </section>
 
       <section aria-label="Your progress" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

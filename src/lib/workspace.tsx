@@ -17,6 +17,7 @@ type Workspace = {
   summaryLoading: boolean;
   summaryError: string;
   summarize: () => Promise<boolean>;
+  loadSample: () => Promise<string>; // "" on success, otherwise an error message
 };
 
 const Ctx = createContext<Workspace | null>(null);
@@ -67,9 +68,22 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [file, language, level]);
 
+  // One click to try Lectern without a PDF of your own.
+  const loadSample = useCallback(async () => {
+    try {
+      const res = await fetch("/sample-lecture.pdf");
+      if (!res.ok) throw new Error("missing");
+      const blob = await res.blob();
+      chooseFile(new File([blob], "sample-lecture.pdf", { type: "application/pdf" }));
+      return "";
+    } catch {
+      return "Could not load the sample lecture.";
+    }
+  }, [chooseFile]);
+
   const value = useMemo(
-    () => ({ file, chooseFile, language, setLanguage, level, setLevel, summary, summaryLoading, summaryError, summarize }),
-    [file, chooseFile, language, setLanguage, level, setLevel, summary, summaryLoading, summaryError, summarize],
+    () => ({ file, chooseFile, language, setLanguage, level, setLevel, summary, summaryLoading, summaryError, summarize, loadSample }),
+    [file, chooseFile, language, setLanguage, level, setLevel, summary, summaryLoading, summaryError, summarize, loadSample],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

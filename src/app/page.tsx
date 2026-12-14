@@ -55,7 +55,8 @@ export default function Home() {
                 Try the Virtual Lab
               </Link>
             </div>
-            <ul className="mt-7 flex flex-wrap gap-2" aria-label="Some supported languages" lang="mul">
+            <p className="muted mt-4 text-sm">No PDF handy? Open the app and press <strong>Use the sample lecture</strong>.</p>
+            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Some supported languages" lang="mul">
               {SCRIPTS.map((s) => <li key={s} className="chip" style={{ cursor: "default" }}>{s}</li>)}
               <li className="chip" style={{ cursor: "default" }}>and 7 more</li>
             </ul>
