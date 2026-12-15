@@ -69,7 +69,8 @@ html.dark .card, html.contrast .card { box-shadow: none; }
 .nav-link:hover { background: var(--soft); color: var(--text); }
 .nav-link[aria-current="page"] { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: var(--on-brand); }
 html.contrast .nav-link { color: var(--text); }
-html.contrast .nav-link[aria-current="page"] { background: var(--brand); border-color: var(--brand); }
+html.contrast .nav-link[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+html.contrast .nav-link:not([aria-current="page"]):hover { background: #222; color: var(--text); border-color: var(--text); }
 
 /* ---- dashboard ---- */
 .hero-banner { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: var(--on-brand); border: none; padding: 1.6rem; }
